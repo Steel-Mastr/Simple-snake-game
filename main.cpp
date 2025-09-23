@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <iostream>
 #include <conio.h>
+#include <utility>
 #include <vector>
 #include <chrono>
 #include <thread>
@@ -67,12 +68,12 @@ namespace Gioco {
         bool gameOver = false;
         int maxScore = 1;
         // FRUTTA
-        int fruttaX[N_FRUTTA];
-        int fruttaY[N_FRUTTA];
+        int fruttaX[N_FRUTTA]{};
+        int fruttaY[N_FRUTTA]{};
         // SNAKE
-        int x, y;
-        int tailX[WIDTH*HEIGHT];
-        int tailY[WIDTH*HEIGHT];
+        int x{}, y{};
+        int tailX[WIDTH*HEIGHT]{};
+        int tailY[WIDTH*HEIGHT]{};
         int* tailLength = &score;
         // MOVIMENTO
         direzioni dir = STOP;
@@ -101,9 +102,8 @@ namespace Gioco {
             return isCoda(X, Y);
         }
 
-        bool isFrutto(const int X, const int Y, int exclude = -1) const {
+        [[nodiscard]] bool isFrutto(const int X, const int Y) const {
             for (int i = 0; i < N_FRUTTA; i++) {
-                if (i == exclude) continue;
                 if (fruttaX[i] == X && fruttaY[i] == Y) return true;
             }
             return false;
@@ -134,7 +134,9 @@ namespace Gioco {
         //   ======<   FUNZIONI PUBBLICHE   >======   //
 
         public:
-        partita(const int MaxScore, const string &Player) {maxScore=MaxScore; player=Player; StartGame();}
+        partita(const int MaxScore, string Player) :maxScore(MaxScore), player(std::move(Player)) {
+            StartGame();
+        }
         ~partita() = default;
 
         [[nodiscard]] int isGameOver() const {return gameOver ? score : -1;}
@@ -274,8 +276,8 @@ namespace Gioco {
         string GetObject() {
             ostringstream oss;
             oss << nome << ",";
-            for (int i = 0; i < 3; i++) {
-                oss << std::setw(3) << std::setfill('0') << MaxScore[i];
+            for (int i : MaxScore) {
+                oss << setw(3) << setfill('0') << i;
             }
             return oss.str();
         }
@@ -309,7 +311,7 @@ namespace Gioco {
 using namespace Gioco;
 
 namespace Schermate {
-    void ShowPlayerBase(const vector<giocatore>* playerBase, int* index) {
+    void ShowPlayerBase(const vector<giocatore>* playerBase, const int* index) {
         const vector<giocatore> copy = *playerBase;
         cout << "Ciao, con che utente vuoi giocare?" << endl;
         for (int i = *index*9; i < playerBase->size() && i < *index*9+9; i++) {
@@ -391,6 +393,8 @@ namespace Schermate {
                         goto CONFIRM;
                     case 'Y':
                         goto CONFIRM;
+                    default:
+                        ;
                 }
                 cout << endl;
                 break;
@@ -417,7 +421,6 @@ namespace Schermate {
         cin >> nome;
         if (nome == "-") return;
         playerBase->emplace_back(nome);
-        return;
     }
 
     void CercaGiocatore(int* selezione, vector<giocatore>* playerBase) {
@@ -427,7 +430,7 @@ namespace Schermate {
         string substr;
         cin >> substr;
         vector<giocatore> filtrati;
-        for (giocatore player : *playerBase)
+        for (const giocatore& player : *playerBase)
             if (player.GetNome().find(substr) != string::npos) filtrati.emplace_back(player);
         for (int j = 0; j < filtrati.size(); j++)
             cout << j << ": " << filtrati[j].GetNome() << endl;
@@ -445,9 +448,9 @@ namespace Schermate {
 using namespace Schermate;
 
 int main() {
-    srand(time(0));
+    srand(time(nullptr));
     vector<giocatore> playerBase;
-    playerBase.push_back(giocatore("Ospite"));
+    playerBase.emplace_back("Ospite");
 
     int selezione = 0;
     INIZIO:
@@ -535,14 +538,15 @@ int main() {
             END;
         case '-':
             return 0;
+        default:
+            ;
     }
     if (selezione < playerBase.size()) SchermataGiocatore(&playerBase[selezione], &playerBase);
     else  if (selezione == playerBase.size()) SchermataCreazioneGiocatore(&playerBase);
     FINE:
 
     CLEAN;
-    ofstream output(SALVATAGGIO);
-    if (output.is_open()) {
+    if (ofstream output(SALVATAGGIO); output.is_open()) {
         for (auto& player : playerBase) {
             output << player.GetObject() << "\n";
         }
@@ -553,7 +557,7 @@ int main() {
         cout << "Errore nella creazione del file di salvataggio!" << endl;
         cout << "Impossibile aprire: " << SALVATAGGIO << endl;
     }
-    sleep_for(seconds(1));
+    sleep_for(milliseconds(500));
 
     BACK;
 }
